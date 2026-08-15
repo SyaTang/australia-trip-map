@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>澳大利亚东海岸15天旅行路线图</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC',system-ui,sans-serif;background:#0a0e17;color:#e8e6e3;overflow:hidden;height:100vh}
+#map{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;background:#1a1a2e}
+.leaflet-control-zoom a{background:rgba(16,20,32,0.9)!important;color:#f0c040!important;border:1px solid rgba(240,192,64,0.2)!important;backdrop-filter:blur(8px)}
+.leaflet-control-attribution{background:rgba(10,14,23,0.7)!important;color:#aab!important;font-size:10px}
+.leaflet-control-attribution a{color:#bbc!important}
+
+.header{position:fixed;top:0;left:0;right:0;z-index:1000;background:linear-gradient(180deg,rgba(10,14,23,0.95) 0%,rgba(10,14,23,0.7) 70%,transparent 100%);padding:16px 24px 32px;pointer-events:none}
+.header h1{font-size:22px;font-weight:700;color:#f0c040;letter-spacing:2px;text-shadow:0 2px 12px rgba(240,192,64,0.3)}
+.header .sub{font-size:13px;color:#8899aa;margin-top:4px;letter-spacing:1px}
+.header .stats{display:flex;gap:20px;margin-top:8px}
+.header .stat{font-size:12px;color:#aabbcc}
+.header .stat b{color:#f0c040;font-weight:500}
+
+.info-panel{position:fixed;top:90px;right:16px;width:340px;max-height:calc(100vh - 180px);z-index:1000;background:rgba(16,20,32,0.92);backdrop-filter:blur(16px);border:1px solid rgba(240,192,64,0.15);border-radius:16px;padding:20px;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+.info-panel::-webkit-scrollbar{width:4px}
+.info-panel::-webkit-scrollbar-thumb{background:rgba(240,192,64,0.3);border-radius:2px}
+.day-badge{display:inline-block;background:linear-gradient(135deg,#f0c040,#e6a020);color:#1a1200;font-size:13px;font-weight:700;padding:4px 14px;border-radius:20px;margin-bottom:8px}
+.date-label{font-size:13px;color:#8899aa;margin-bottom:12px}
+.city-title{font-size:20px;font-weight:700;color:#fff;margin-bottom:8px}
+.hotel-row{font-size:12px;color:#aabbcc;padding:6px 10px;background:rgba(255,255,255,0.04);border-radius:8px;margin-bottom:8px}
+.hotel-row::before{content:'🏨 ';font-size:14px}
+.transport-row{font-size:12px;color:#70b8ff;padding:6px 10px;background:rgba(112,184,255,0.06);border-radius:8px;margin-bottom:8px}
+.transport-row::before{content:'✈ ';font-size:14px}
+.weather-row{font-size:12px;color:#80d8ff;padding:6px 10px;background:rgba(128,216,255,0.06);border-radius:8px;margin-bottom:8px}
+.weather-row::before{content:'🌤 ';font-size:14px}
+.clothing-row{font-size:12px;color:#ce93d8;padding:6px 10px;background:rgba(206,147,216,0.06);border-radius:8px;margin-bottom:12px}
+.clothing-row::before{content:'👔 ';font-size:14px}
+.activity-text{font-size:13px;color:#ccd0d8;line-height:1.8;padding:0 4px}
+.poi-list{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.poi-chip{font-size:11px;padding:4px 10px;background:rgba(240,192,64,0.1);border:1px solid rgba(240,192,64,0.2);border-radius:12px;color:#f0c040;cursor:pointer;transition:all 0.2s}
+.poi-chip:hover{background:rgba(240,192,64,0.25);transform:scale(1.05)}
+
+.timeline-wrap{position:fixed;bottom:0;left:0;right:0;z-index:1000;background:linear-gradient(0deg,rgba(10,14,23,0.97) 0%,rgba(10,14,23,0.9) 80%,transparent 100%);padding:8px 24px 16px}
+.timeline-controls{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:0 4px}
+.play-btn{width:40px;height:40px;border-radius:50%;border:2px solid #f0c040;background:rgba(240,192,64,0.1);color:#f0c040;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.25s;flex-shrink:0}
+.play-btn:hover{background:rgba(240,192,64,0.3);transform:scale(1.1)}
+.play-btn.playing{border-color:#ff6b6b;color:#ff6b6b;background:rgba(255,107,107,0.1)}
+.speed-btn{font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid rgba(240,192,64,0.3);background:transparent;color:#8899aa;cursor:pointer;transition:all 0.2s;flex-shrink:0}
+.speed-btn.active{background:rgba(240,192,64,0.15);color:#f0c040;border-color:#f0c040}
+.timeline-bar{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;cursor:pointer;position:relative}
+.timeline-progress{height:100%;background:linear-gradient(90deg,#f0c040,#ff8c00);border-radius:3px;transition:width 0.3s ease;position:relative}
+.timeline-progress::after{content:'';position:absolute;right:-6px;top:-3px;width:12px;height:12px;background:#f0c040;border-radius:50%;box-shadow:0 0 10px rgba(240,192,64,0.5)}
+.current-date{font-size:13px;color:#f0c040;font-weight:500;min-width:90px;text-align:right;flex-shrink:0}
+.timeline-days{display:flex;justify-content:space-between;padding:0 4px}
+.day-node{font-size:10px;color:#556;cursor:pointer;transition:all 0.2s;text-align:center;position:relative;padding-top:8px}
+.day-node::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:2px;height:5px;background:#334;border-radius:1px}
+.day-node.active{color:#f0c040}
+.day-node.active::before{background:#f0c040}
+.day-node.visited{color:#8899aa}
+.day-node.visited::before{background:#8899aa}
+.day-node:hover{color:#f0c040}
+
+.legend{position:fixed;bottom:120px;left:16px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;color:#ccc;cursor:pointer;padding:5px 12px;border-radius:8px;transition:all 0.2s;background:rgba(16,20,32,0.85);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.06)}
+.legend-item:hover{background:rgba(16,20,32,0.98);color:#fff}
+.legend-dot{width:10px;height:10px;border-radius:50%;border:2px solid;flex-shrink:0}
+.legend-line{display:flex;align-items:center;gap:6px}
+.legend-line span{width:20px;height:2px;border-radius:1px}
+.legend-line .flight{background:repeating-linear-gradient(90deg,#70b8ff 0,#70b8ff 4px,transparent 4px,transparent 8px)}
+.legend-line .drive{background:#4caf50}
+.legend-line .weather{background:repeating-linear-gradient(90deg,#80d8ff 0,#80d8ff 4px,transparent 4px,transparent 8px)}
+.legend-line .clothing{background:repeating-linear-gradient(90deg,#ce93d8 0,#ce93d8 4px,transparent 4px,transparent 8px)}
+
+.leaflet-popup-content-wrapper{background:rgba(16,20,32,0.95)!important;color:#e8e6e3!important;border:1px solid rgba(240,192,64,0.2)!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(0,0,0,0.5)!important}
+.leaflet-popup-tip{background:rgba(16,20,32,0.95)!important;border:1px solid rgba(240,192,64,0.2)!important}
+.popup-title{font-size:14px;font-weight:700;color:#f0c040;margin-bottom:4px}
+.popup-sub{font-size:12px;color:#8899aa}
+
+.flight-arc{stroke-dasharray:12 8;animation:flightDash 2s linear infinite}
+@keyframes flightDash{to{stroke-dashoffset:-20}}
+
+@keyframes travelPulse{0%{transform:scale(1);opacity:0.6}100%{transform:scale(2.5);opacity:0}}
+
+@media(max-width:768px){
+  .info-panel{width:calc(100% - 32px);top:auto;bottom:130px;max-height:200px;right:16px}
+  .header h1{font-size:16px}
+  .legend{display:none}
+}
+</style>
+<!-- Open Graph / WeChat Share -->
+<meta property="og:title" content="澳大利亚东海岸15天旅行路线图" />
+<meta property="og:description" content="2026.09.23-10.07 | 广州→悉尼→凯恩斯→黄金海岸→墨尔本→广州 | 15天4城7段航班3段自驾 · 互动式路线地图" />
+<meta property="og:type" content="article" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:site_name" content="旅行路线图" />
+<meta name="description" content="澳大利亚东海岸15天旅行路线全览 — 悉尼歌剧院、大堡礁浮潜、黄金海岸自驾、大洋路十二使徒岩" />
+<!-- WeChat specific -->
+<meta name="format-detection" content="telephone=no" />
+</head>
+<body>
+
+<div class="header">
+  <h1>🌏 澳大利亚东海岸 15 天旅行路线图</h1>
+  <div class="sub">2026.09.23 — 2026.10.07 · 悉尼 · 凯恩斯 · 黄金海岸 · 墨尔本</div>
+  <div class="stats">
+    <div class="stat">行程 <b>15</b> 天</div>
+    <div class="stat">城市 <b>4</b> 座</div>
+    <div class="stat">航班 <b>7</b> 段</div>
+    <div class="stat">自驾 <b>~400</b> km</div>
+  </div>
+</div>
+
+<div class="info-panel" id="infoPanel">
+  <div class="day-badge" id="dayBadge">第 1 天</div>
+  <div class="date-label" id="dateLabel">2026年9月23日 · 周二</div>
+  <div class="city-title" id="cityTitle">悉尼 Sydney</div>
+  <div class="hotel-row" id="hotelInfo">Summer House Sydney City</div>
+  <div class="transport-row" id="transportInfo">国际航班 CZ301 + 机场快线</div>
+  <div class="weather-row" id="weatherInfo">早春，白天21-23℃，夜晚12-15℃，海风大</div>
+  <div class="clothing-row" id="clothingInfo">长袖T恤+薄风衣/牛仔外套，舒适步行鞋</div>
+  <div class="activity-text" id="activityText">抵达悉尼机场办理入境，搭乘机场快线前往酒店入住休整；傍晚环形码头散步，远眺歌剧院、海港大桥外景。</div>
+  <div class="poi-list" id="poiList"></div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="border-color:#ff6b6b;background:rgba(255,107,107,0.3)"></div>悉尼 Sydney</div>
+  <div class="legend-item"><div class="legend-dot" style="border-color:#4ecdc4;background:rgba(78,205,196,0.3)"></div>凯恩斯 Cairns</div>
+  <div class="legend-item"><div class="legend-dot" style="border-color:#f0c040;background:rgba(240,192,64,0.3)"></div>黄金海岸 Gold Coast</div>
+  <div class="legend-item"><div class="legend-dot" style="border-color:#64b5f6;background:rgba(100,181,246,0.3)"></div>墨尔本 Melbourne</div>
+  <div class="legend-item legend-line"><span class="flight"></span>航班航线</div>
+  <div class="legend-item legend-line"><span class="drive"></span>自驾路线</div>
+  <div class="legend-item legend-line"><span class="weather"></span>🌤 天气信息</div>
+  <div class="legend-item legend-line"><span class="clothing"></span>👔 穿衣建议</div>
+</div>
+
+<div id="map"></div>
+
+<div class="timeline-wrap">
+  <div class="timeline-controls">
+    <button class="play-btn" id="playBtn" title="播放/暂停">▶</button>
+    <div class="timeline-bar" id="timelineBar">
+      <div class="timeline-progress" id="timelineProgress" style="width:0%"></div>
+    </div>
+    <div class="current-date" id="currentDate">9月23日</div>
+    <button class="speed-btn active" data-speed="2000">1x</button>
+    <button class="speed-btn" data-speed="1000">2x</button>
+    <button class="speed-btn" data-speed="500">4x</button>
+  </div>
+  <div class="timeline-days" id="timelineDays"></div>
+</div>
+
+<script>
+// ========== DATA ==========
+const cityColors = {
+  '悉尼':'#ff6b6b','凯恩斯':'#4ecdc4','黄金海岸':'#f0c040',
+  '墨尔本':'#64b5f6','广州':'#ff8a65'
+};
+
+const days = [
+  {day:1,date:'2026-09-23',dateCN:'9月23日 周二',city:'悉尼',
+   hotel:'Summer House Sydney City（悉尼市中心）',
+   transport:'国际航班 CZ301（广州18:30→悉尼06:40）+ 机场快线',
+   activity:'抵达悉尼机场办理入境，搭乘机场快线前往酒店入住休整；傍晚环形码头散步，远眺歌剧院、海港大桥外景。',
+   weather:'早春，白天21-23℃，夜晚12-15℃，海风大，偶有零星小雨',
+   clothing:'长袖T恤+薄风衣/牛仔外套，舒适步行鞋',
+   pois:[{name:'悉尼机场',lat:-33.9461,lng:151.1772,icon:'✈️'},{name:'环形码头',lat:-33.8587,lng:151.2100,icon:'🚢'},{name:'悉尼歌剧院',lat:-33.8568,lng:151.2153,icon:'🎭'},{name:'海港大桥',lat:-33.8523,lng:151.2108,icon:'🌉'}]},
+  {day:2,date:'2026-09-24',dateCN:'9月24日 周三',city:'悉尼',
+   hotel:'Summer House Sydney City',transport:'公交、渡轮 + 步行',
+   activity:'皇家植物园、海德公园、圣玛丽大教堂、麦考利夫人座椅游览；渡轮前往塔龙加动物园；傍晚达令港夜景。',
+   weather:'白天21-23℃，夜晚12-14℃，多云转晴，紫外线强',
+   clothing:'短袖+薄外套，帽子、墨镜、SPF50+防晒',
+   pois:[{name:'皇家植物园',lat:-33.8642,lng:151.2166,icon:'🌿'},{name:'海德公园',lat:-33.8731,lng:151.2127,icon:'🌳'},{name:'圣玛丽大教堂',lat:-33.8697,lng:151.2147,icon:'⛪'},{name:'麦考利夫人座椅',lat:-33.8576,lng:151.2217,icon:'🪑'},{name:'塔龙加动物园',lat:-33.8439,lng:151.2174,icon:'🦘'},{name:'达令港',lat:-33.8723,lng:151.1990,icon:'🌃'}]},
+  {day:3,date:'2026-09-25',dateCN:'9月25日 周四',city:'悉尼',
+   hotel:'Summer House Sydney City',transport:'自驾当日往返（~200km）',
+   activity:'自驾前往蓝山国家公园，打卡三姐妹峰、景观缆车；傍晚自驾返回悉尼市区。',
+   weather:'蓝山山区白天17-20℃，早晚10℃左右，雾气重',
+   clothing:'长裤+长袖+抓绒/厚外套，防滑徒步鞋',
+   pois:[{name:'蓝山国家公园',lat:-33.7150,lng:150.3120,icon:'🏔️'},{name:'三姐妹峰',lat:-33.7317,lng:150.3128,icon:'⛰️'},{name:'景观缆车',lat:-33.7200,lng:150.3150,icon:'🚡'}]},
+  {day:4,date:'2026-09-26',dateCN:'9月26日 周五',city:'凯恩斯',
+   hotel:'凯恩斯市区平价汽车旅馆（QLD4870）',transport:'内陆廉航 JQ921（悉尼07:10→凯恩斯10:20）',
+   activity:'早班机从悉尼飞往凯恩斯，办理入住；滨海泻湖步道闲逛，采购浮潜物资，开启凯恩斯3天行程。',
+   weather:'热带气候，白天27-30℃，夜晚21-24℃，湿热',
+   clothing:'短袖、短裤、凉鞋；防晒衣、帽子必备',
+   pois:[{name:'凯恩斯机场',lat:-16.8858,lng:145.7506,icon:'✈️'},{name:'凯恩斯泻湖',lat:-16.9186,lng:145.7766,icon:'🏖️'},{name:'凯恩斯滨海步道',lat:-16.9160,lng:145.7780,icon:'🚶'}]},
+  {day:5,date:'2026-09-27',dateCN:'9月27日 周六',city:'凯恩斯',
+   hotel:'凯恩斯市区平价汽车旅馆',transport:'出海游船',
+   activity:'全天外堡礁出海，浮潜观赏珊瑚、热带鱼群；傍晚返回凯恩斯市区。',
+   weather:'海上白天28-30℃，海水25-27℃，船上风大，紫外线极强',
+   clothing:'泳衣+防晒衣，速干毛巾，高倍防水防晒',
+   pois:[{name:'凯恩斯码头',lat:-16.9200,lng:145.7740,icon:'🚢'},{name:'大堡礁外堡礁',lat:-16.4500,lng:146.1000,icon:'🐠'}]},
+  {day:6,date:'2026-09-28',dateCN:'9月28日 周日',city:'凯恩斯',
+   hotel:'凯恩斯市区平价汽车旅馆',transport:'库兰达观光列车 + Skyrail空中缆车',
+   activity:'全天库兰达热带雨林探索：巴伦瀑布观景台、热带雨林步道、Skyrail空中缆车俯瞰雨林全景。',
+   weather:'雨林内湿润闷热26-29℃，蚊虫多，午后可能阵雨',
+   clothing:'透气长袖长裤（防蚊），徒步鞋，雨衣/折叠伞',
+   pois:[{name:'库兰达热带雨林',lat:-16.7578,lng:145.6406,icon:'🌴'},{name:'巴伦瀑布',lat:-16.8069,lng:145.6564,icon:'💧'},{name:'Skyrail空中缆车',lat:-16.7800,lng:145.6500,icon:'🚡'}]},
+  {day:7,date:'2026-09-29',dateCN:'9月29日 周一',city:'凯恩斯 → 悉尼',
+   hotel:'Summer House Sydney City',transport:'内陆廉航 JQ928（凯恩斯16:00→悉尼19:15）',
+   activity:'上午凯恩斯自由活动，滨海步道散步、采购纪念品；下午搭乘JQ928航班飞回悉尼，继续入住原酒店。',
+   weather:'凯恩斯上午28-30℃；悉尼傍晚18-21℃，温差大',
+   clothing:'短袖出发，抵达悉尼后加薄外套',
+   pois:[{name:'凯恩斯滨海步道',lat:-16.9160,lng:145.7780,icon:'🚶'},{name:'凯恩斯机场',lat:-16.8858,lng:145.7506,icon:'✈️'}]},
+  {day:8,date:'2026-09-30',dateCN:'9月30日 周二',city:'悉尼',
+   hotel:'Summer House Sydney City',transport:'步行 + 公交',
+   activity:'上午悉尼港观鲸巡游出海，近距离观赏座头鲸迁徙；下午邦迪海滩→库吉海滩海岸步道徒步（6km），沿途绝美悬崖海景。',
+   weather:'白天21-23℃，海上体感低3-5℃，风大',
+   clothing:'厚防风外套/冲锋衣，长裤，帽子墨镜',
+   pois:[{name:'观鲸码头',lat:-33.8700,lng:151.1980,icon:'🐋'},{name:'邦迪海滩',lat:-33.8915,lng:151.2767,icon:'🏖️'},{name:'库吉海滩',lat:-33.9433,lng:151.2548,icon:'🌊'}]},
+  {day:9,date:'2026-10-01',dateCN:'10月1日 周三',city:'黄金海岸',
+   hotel:'Bounce Surfers（冲浪者天堂 QLD4217）',transport:'航班 VA511（悉尼→黄金海岸）+ 机场取车',
+   activity:'航班飞黄金海岸，机场提取租赁车辆；南线自驾：可伦宾野生动物园、伯利角、彩虹湾全线看海；傍晚冲浪者天堂。',
+   weather:'亚热带，白天24-26℃，夜晚15-17℃，海边风大',
+   clothing:'短袖+薄外套，泳衣，沙滩鞋；防晒帽墨镜',
+   pois:[{name:'黄金海岸机场',lat:-28.1644,lng:153.5047,icon:'✈️'},{name:'可伦宾野生动物园',lat:-28.1430,lng:153.4900,icon:'🦘'},{name:'伯利角',lat:-28.0900,lng:153.4540,icon:'🏖️'},{name:'彩虹湾',lat:-28.1700,lng:153.5400,icon:'🌈'},{name:'冲浪者天堂',lat:-28.0027,lng:153.4257,icon:'🏄'}]},
+  {day:10,date:'2026-10-02',dateCN:'10月2日 周四',city:'黄金海岸 → 悉尼',
+   hotel:'Summer House Sydney City',transport:'自驾北线游览 + 航班 VA409（黄金海岸→悉尼）',
+   activity:'北线自驾：Q1 SkyPoint观景台俯瞰海岸线、坦伯林山雨林小镇闲逛；傍晚搭乘VA409飞回悉尼。',
+   weather:'白天24-26℃，山区略低2-3℃，夜晚15℃',
+   clothing:'短袖+薄外套，山区加一件长袖',
+   pois:[{name:'Q1 SkyPoint',lat:-28.0062,lng:153.4290,icon:'🏙️'},{name:'坦伯林山',lat:-27.9200,lng:153.2000,icon:'🌲'},{name:'黄金海岸机场',lat:-28.1644,lng:153.5047,icon:'✈️'}]},
+  {day:11,date:'2026-10-03',dateCN:'10月3日 周五',city:'墨尔本',
+   hotel:'Lv61 SkyHigh CityView 1BR Retreat（墨尔本CBD）',
+   transport:'航班 VA730（悉尼→墨尔本）+ 墨尔本机场取SUV',
+   activity:'搭乘VA730航班飞往墨尔本，机场提取SUV；入住墨尔本高层公寓；傍晚雅拉河畔短途citywalk。',
+   weather:'白天18-20℃，夜晚8-11℃，多变阵雨，风大',
+   clothing:'洋葱式分层穿搭：长袖+抓绒+防风厚外套',
+   pois:[{name:'墨尔本机场',lat:-37.6733,lng:144.8433,icon:'✈️'},{name:'雅拉河畔',lat:-37.8199,lng:144.9625,icon:'🌃'}]},
+  {day:12,date:'2026-10-04',dateCN:'10月4日 周六',city:'墨尔本',
+   hotel:'Lv61 SkyHigh CityView 1BR Retreat',transport:'自驾大洋路当日往返（~520km）',
+   activity:'全天自驾大洋路精华段：托尔坎、阿波罗湾、十二使徒岩、吉布森台阶、洛克阿德峡谷；日落前自驾返回墨尔本。',
+   weather:'海边白天16-19℃，狂风，日落前后骤降至10℃以下',
+   clothing:'厚防风外套/薄羽绒服，围巾，手套',
+   pois:[{name:'托尔坎',lat:-38.3398,lng:144.3180,icon:'🏖️'},{name:'阿波罗湾',lat:-38.7567,lng:143.6690,icon:'🌊'},{name:'十二使徒岩',lat:-38.6658,lng:143.1044,icon:'🗿'},{name:'吉布森台阶',lat:-38.6614,lng:143.0967,icon:'🪜'},{name:'洛克阿德峡谷',lat:-38.6344,lng:143.0856,icon:'🏜️'}]},
+  {day:13,date:'2026-10-05',dateCN:'10月5日 周日',city:'墨尔本',
+   hotel:'Lv61 SkyHigh CityView 1BR Retreat',transport:'自驾近郊当日往返',
+   activity:'自驾前往丹德农山区，乘坐普芬比利蒸汽小火车穿行雨林；傍晚返回墨尔本公寓。',
+   weather:'山区白天14-17℃，早晚8-10℃，雨林湿润',
+   clothing:'长袖+抓绒+防风外套，长裤，舒适鞋',
+   pois:[{name:'丹德农山',lat:-37.8600,lng:145.6800,icon:'🌲'},{name:'普芬比利蒸汽小火车',lat:-37.8706,lng:145.6683,icon:'🚂'}]},
+  {day:14,date:'2026-10-06',dateCN:'10月6日 周一',city:'墨尔本',
+   hotel:'Lv61 SkyHigh CityView 1BR Retreat',transport:'免费有轨电车 + 步行',
+   activity:'搭乘墨尔本免费电车市区漫步：弗林德斯街车站、涂鸦巷、维多利亚女王市场、圣帕特里克大教堂，完成墨尔本citywalk。',
+   weather:'白天18-20℃，夜晚9-11℃，多云，偶有阵雨',
+   clothing:'长袖+厚外套，长裤，舒适步行鞋；折叠伞',
+   pois:[{name:'弗林德斯街车站',lat:-37.8183,lng:144.9670,icon:'🚉'},{name:'涂鸦巷',lat:-37.8154,lng:144.9660,icon:'🎨'},{name:'维多利亚女王市场',lat:-37.8072,lng:144.9586,icon:'🛒'},{name:'圣帕特里克大教堂',lat:-37.8108,lng:144.9752,icon:'⛪'}]},
+  {day:15,date:'2026-10-07',dateCN:'10月7日 周二',city:'墨尔本 → 广州',
+   hotel:'无住宿（返程）',transport:'归还租车 + 国际航班 CZ302（墨尔本21:55→广州）',
+   activity:'上午自驾前往墨尔本机场归还SUV，办理值机安检，晚间搭乘国际航班飞回广州，15天旅程圆满结束！',
+   weather:'白天18-20℃，机场室内恒温；航班上较冷',
+   clothing:'舒适出行装+厚外套（飞机上保暖）',
+   pois:[{name:'墨尔本机场（还车）',lat:-37.6733,lng:144.8433,icon:'🚗'}]}
+];
+
+// ========== ROUTE PATHS ==========
+const greatOceanRoadPath=[[-37.8136,144.9631],[-37.85,144.85],[-38.03,144.65],[-38.15,144.36],[-38.3398,144.3180],[-38.45,144.10],[-38.55,143.95],[-38.65,143.70],[-38.7567,143.6690],[-38.73,143.50],[-38.68,143.30],[-38.6658,143.1044]];
+const sydneyBlueMtnPath=[[-33.8688,151.2093],[-33.82,151.00],[-33.77,150.80],[-33.73,150.55],[-33.7150,150.3120]];
+
+const connections = [
+  {from:'广州',fromLL:[23.3925,113.2988],to:'悉尼',toLL:[-33.9461,151.1772],type:'flight',label:'CZ301',dayIdx:0,dateRange:'9.23',km:7529},
+  {from:'悉尼',fromLL:[-33.8688,151.2093],to:'蓝山',toLL:[-33.7150,150.3120],type:'drive',label:'自驾',dayIdx:2,path:sydneyBlueMtnPath,dateRange:'9.25',km:85},
+  {from:'悉尼',fromLL:[-33.9461,151.1772],to:'凯恩斯',toLL:[-16.8858,145.7506],type:'flight',label:'JQ921',dayIdx:3,dateRange:'9.26',km:1973},
+  {from:'凯恩斯',fromLL:[-16.8858,145.7506],to:'悉尼',toLL:[-33.9461,151.1772],type:'flight',label:'JQ928',dayIdx:6,dateRange:'9.29',km:1973},
+  {from:'悉尼',fromLL:[-33.9461,151.1772],to:'黄金海岸',toLL:[-28.1644,153.5047],type:'flight',label:'VA511',dayIdx:8,dateRange:'9.30',km:681},
+  {from:'黄金海岸',fromLL:[-28.1644,153.5047],to:'悉尼',toLL:[-33.9461,151.1772],type:'flight',label:'VA409',dayIdx:9,dateRange:'10.1',km:681},
+  {from:'悉尼',fromLL:[-33.9461,151.1772],to:'墨尔本',toLL:[-37.6733,144.8433],type:'flight',label:'VA730',dayIdx:10,dateRange:'10.2',km:714},
+  {from:'墨尔本',fromLL:[-37.8136,144.9631],to:'大洋路',toLL:[-38.6658,143.1044],type:'drive',label:'大洋路自驾',dayIdx:11,path:greatOceanRoadPath,dateRange:'10.4',km:188},
+  {from:'墨尔本',fromLL:[-37.8136,144.9631],to:'丹德农山',toLL:[-37.8600,145.6800],type:'drive',label:'近郊自驾',dayIdx:12,dateRange:'10.5',km:63},
+  {from:'墨尔本',fromLL:[-37.6733,144.8433],to:'广州',toLL:[23.3925,113.2988],type:'flight',label:'CZ302',dayIdx:14,dateRange:'10.7',km:7548}
+];
+
+const mainCities = [
+  {name:'悉尼',nameEn:'Sydney',lat:-33.8688,lng:151.2093,color:'#ff6b6b',days:[1,2,3,7,8,10]},
+  {name:'凯恩斯',nameEn:'Cairns',lat:-16.9186,lng:145.7781,color:'#4ecdc4',days:[4,5,6,7]},
+  {name:'黄金海岸',nameEn:'Gold Coast',lat:-28.0167,lng:153.4000,color:'#f0c040',days:[9,10]},
+  {name:'墨尔本',nameEn:'Melbourne',lat:-37.8136,lng:144.9631,color:'#64b5f6',days:[11,12,13,14,15]},
+  {name:'广州',nameEn:'Guangzhou',lat:23.1291,lng:113.2644,color:'#ff8a65',days:[0]}
+];
+
+// ========== MAP INIT — ESRI satellite imagery ==========
+const map = L.map('map',{center:[-28,145],zoom:5,zoomControl:false,attributionControl:true,minZoom:3,maxZoom:14});
+L.control.zoom({position:'topright'}).addTo(map);
+// Satellite base
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  attribution:'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+  maxZoom:18
+}).addTo(map);
+// Reference labels overlay
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Reference/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:18, pane:'overlayPane'
+}).addTo(map);
+
+// ========== STATE ==========
+let currentDay=0, isPlaying=false, playTimer=null, playSpeed=2000;
+let markers={}, routeLines=[], poiMarkers=[], travelerMarker=null, routeDecorations=[];
+
+// ========== MATH HELPERS ==========
+function createGreatCircleArc(from,to){
+  const pts=[];
+  const lat1=from[0]*Math.PI/180,lng1=from[1]*Math.PI/180;
+  const lat2=to[0]*Math.PI/180,lng2=to[1]*Math.PI/180;
+  const d=2*Math.asin(Math.sqrt(Math.pow(Math.sin((lat1-lat2)/2),2)+Math.cos(lat1)*Math.cos(lat2)*Math.pow(Math.sin((lng1-lng2)/2),2)));
+  const steps=Math.max(50,Math.round(d*60));
+  for(let i=0;i<=steps;i++){
+    const f=i/steps,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d);
+    const x=A*Math.cos(lat1)*Math.cos(lng1)+B*Math.cos(lat2)*Math.cos(lng2);
+    const y=A*Math.cos(lat1)*Math.sin(lng1)+B*Math.cos(lat2)*Math.sin(lng2);
+    const z=A*Math.sin(lat1)+B*Math.sin(lat2);
+    pts.push([Math.atan2(z,Math.sqrt(x*x+y*y))*180/Math.PI,Math.atan2(y,x)*180/Math.PI]);
+  }
+  return pts;
+}
+
+function calcBearing(from,to){
+  const lat1=from[0]*Math.PI/180,lng1=from[1]*Math.PI/180;
+  const lat2=to[0]*Math.PI/180,lng2=to[1]*Math.PI/180;
+  const y=Math.sin(lng2-lng1)*Math.cos(lat2);
+  const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(lng2-lng1);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+
+function hexToRgb(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `${r},${g},${b}`;}
+
+// ========== ICON FACTORIES ==========
+function createCityMarkerIcon(city,active,visited){
+  const size=active?22:(visited?16:18);
+  const opacity=visited?0.6:1;
+  const glow=active?`0 0 ${size}px ${city.color},0 0 ${size*2}px ${city.color}50`:`0 0 8px rgba(0,0,0,0.6)`;
+  const lbl=active?14:12;
+  const lc=active?'#fff':(visited?'rgba(255,255,255,0.5)':'rgba(255,255,255,0.75)');
+  return L.divIcon({className:'',iconSize:[size+80,size+16],iconAnchor:[size/2,size/2],
+    html:`<div style="display:flex;align-items:center;gap:8px">
+      <div style="width:${size}px;height:${size}px;border-radius:50%;border:3px solid ${city.color};background:rgba(${hexToRgb(city.color)},0.35);opacity:${opacity};box-shadow:${glow};flex-shrink:0;transition:all 0.4s"></div>
+      <div style="font-size:${lbl}px;font-weight:${active?700:500};color:${lc};white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,0.9),0 0 2px rgba(0,0,0,0.9);line-height:1.3;transition:all 0.3s">${city.name}<br><span style="font-size:${lbl-2}px;opacity:0.65;font-weight:300">${city.nameEn}</span></div>
+    </div>`});
+}
+
+function createPOIMarkerIcon(poi){
+  return L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],
+    html:`<div style="font-size:20px;text-align:center;line-height:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7))">${poi.icon}</div>`});
+}
+
+function createTravelerIcon(){
+  return L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],
+    html:`<div style="position:relative">
+      <div style="position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(240,192,64,0.25);animation:travelPulse 2s infinite"></div>
+      <div style="position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f0c040,#ff8c00);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 16px rgba(240,192,64,0.7)">✈</div>
+    </div>`});
+}
+
+// ===== Arrow marker (direction indicator) =====
+function createArrowIcon(bearing,color,size){
+  const s=size||14;
+  return L.divIcon({className:'',iconSize:[s,s],iconAnchor:[s/2,s/2],
+    html:`<div style="width:${s}px;height:${s}px;transform:rotate(${bearing}deg)">
+      <svg viewBox="0 0 20 20" width="${s}" height="${s}">
+        <polygon points="10,0 17,16 10,11 3,16" fill="${color}" opacity="0.9"
+          stroke="rgba(0,0,0,0.4)" stroke-width="0.5"/>
+      </svg>
+    </div>`});
+}
+
+// ===== Route info label (date + from→to) =====
+function createRouteInfoIcon(conn,isCurrent){
+  const typeIcon=conn.type==='flight'?'✈':'🚘';
+  const typeColor=conn.type==='flight'?'#70b8ff':'#66dd88';
+  const bgColor=isCurrent?'rgba(10,14,23,0.92)':'rgba(10,14,23,0.82)';
+  const borderColor=isCurrent?typeColor:(typeColor+'50');
+  const textColor=isCurrent?'#fff':'rgba(255,255,255,0.75)';
+  const fontWeight=isCurrent?'700':'400';
+  const fontSize=isCurrent?'11px':'10px';
+  const kmText=conn.km>=1000?`${(conn.km/1000).toFixed(1)}k km`:`${conn.km} km`;
+  return L.divIcon({className:'',iconSize:[220,44],iconAnchor:[110,22],
+    html:`<div style="font-size:${fontSize};font-weight:${fontWeight};color:${textColor};text-align:center;
+      background:${bgColor};padding:4px 10px;border-radius:10px;border:1px solid ${borderColor};
+      white-space:nowrap;backdrop-filter:blur(6px);line-height:1.4;
+      box-shadow:0 2px 8px rgba(0,0,0,0.4);text-shadow:0 1px 2px rgba(0,0,0,0.5)">
+      ${typeIcon} ${conn.label} · ${kmText}<br>
+      <span style="color:${typeColor};font-size:${isCurrent?'10px':'9px'}">${conn.from} → ${conn.to} · ${conn.dateRange}</span>
+    </div>`});
+}
+
+// ========== RENDER ==========
+function clearMap(){
+  routeLines.forEach(l=>map.removeLayer(l));
+  poiMarkers.forEach(m=>map.removeLayer(m));
+  routeDecorations.forEach(d=>map.removeLayer(d));
+  routeLines=[];poiMarkers=[];routeDecorations=[];
+  if(travelerMarker){map.removeLayer(travelerMarker);travelerMarker=null}
+  Object.values(markers).forEach(m=>map.removeLayer(m));
+  markers={};
+}
+
+function getRoutePath(conn){
+  if(conn.type==='flight') return createGreatCircleArc(conn.fromLL,conn.toLL);
+  return conn.path||[conn.fromLL,conn.toLL];
+}
+
+function renderDay(dayIdx){
+  clearMap();
+  currentDay=dayIdx;
+  const day=days[dayIdx];
+
+  // === City markers ===
+  mainCities.forEach(city=>{
+    const todayDay=dayIdx+1;
+    const isActive=day.city.includes(city.name)||(city.name==='广州'&&(dayIdx===0||dayIdx===14));
+    const isVisited=dayIdx>0&&city.days.some(d=>d<todayDay&&!isActive);
+    const m=L.marker([city.lat,city.lng],{icon:createCityMarkerIcon(city,isActive,isVisited),zIndexOffset:isActive?1000:500}).addTo(map);
+    m.bindPopup(`<div class="popup-title">${city.name} ${city.nameEn}</div><div class="popup-sub">Day ${city.days.join(', ')}</div>`);
+    markers[city.name]=m;
+  });
+
+  // === Route connections (lines + arrows + labels) ===
+  connections.forEach(conn=>{
+    if(conn.dayIdx>dayIdx) return;
+    const isCurrent=conn.dayIdx===dayIdx;
+    const color=conn.type==='flight'?'#70b8ff':'#66dd88';
+    const opacity=isCurrent?0.95:0.55;
+    const weight=isCurrent?3.5:2.5;
+
+    // Draw the route line
+    const path=getRoutePath(conn);
+    const line=L.polyline(path,{color,weight,opacity,
+      dashArray:conn.type==='flight'?(isCurrent?'12 8':'10 6'):(isCurrent?'8 4':'6 3'),
+      className:conn.type==='flight'&&isCurrent?'flight-arc':''
+    }).addTo(map);
+    routeLines.push(line);
+
+    // Glow line for active route
+    if(isCurrent){
+      const glow=L.polyline(path,{color,weight:weight+4,opacity:0.15}).addTo(map);
+      routeLines.push(glow);
+    }
+
+    // === Direction arrows (3 arrows along the route at 25%, 50%, 75%) ===
+    const arrowPositions=[0.25,0.5,0.75];
+    arrowPositions.forEach(pct=>{
+      const idx=Math.floor(pct*(path.length-1));
+      const nextIdx=Math.min(idx+1,path.length-1);
+      const bearing=calcBearing(path[idx],path[nextIdx]);
+      const arrow=L.marker(path[idx],{
+        icon:createArrowIcon(bearing,color,isCurrent?16:12),
+        zIndexOffset:isCurrent?600:300,
+        interactive:false
+      }).addTo(map);
+      routeDecorations.push(arrow);
+    });
+
+    // === Route info label at midpoint ===
+    const midIdx=Math.floor(path.length*0.5);
+    const labelPos=path[midIdx];
+    const infoLabel=L.marker(labelPos,{
+      icon:createRouteInfoIcon(conn,isCurrent),
+      zIndexOffset:isCurrent?800:400
+    }).addTo(map);
+    infoLabel.bindPopup(`<div class="popup-title">${conn.type==='flight'?'✈':'🚘'} ${conn.label}</div>
+      <div class="popup-sub">${conn.from} → ${conn.to}<br>${conn.dateRange}</div>`);
+    routeDecorations.push(infoLabel);
+  });
+
+  // === POI markers for current day ===
+  day.pois.forEach(poi=>{
+    const m=L.marker([poi.lat,poi.lng],{icon:createPOIMarkerIcon(poi),zIndexOffset:800}).addTo(map);
+    m.bindPopup(`<div class="popup-title">${poi.icon} ${poi.name}</div><div class="popup-sub">${day.city} · Day ${day.day}</div>`);
+    poiMarkers.push(m);
+  });
+
+  // === POI path (dotted line connecting today's POIs) ===
+  if(day.pois.length>1){
+    const poiPath=day.pois.map(p=>[p.lat,p.lng]);
+    const pathLine=L.polyline(poiPath,{color:cityColors[day.city.split('→')[0].split(' ')[0]]||'#f0c040',weight:2,opacity:0.5,dashArray:'4 4'}).addTo(map);
+    routeLines.push(pathLine);
+  }
+
+  // === Traveler marker ===
+  const lastPoi=day.pois[day.pois.length-1];
+  const cityInfo=mainCities.find(c=>day.city.includes(c.name));
+  const tPos=lastPoi?[lastPoi.lat,lastPoi.lng]:(cityInfo?[cityInfo.lat,cityInfo.lng]:[-33.87,151.21]);
+  travelerMarker=L.marker(tPos,{icon:createTravelerIcon(),zIndexOffset:2000}).addTo(map);
+
+  // === Fit bounds ===
+  const allPts=[[day.pois[0]?.lat||-28,day.pois[0]?.lng||145]];
+  day.pois.forEach(p=>allPts.push([p.lat,p.lng]));
+  connections.filter(c=>c.dayIdx===dayIdx).forEach(c=>{allPts.push(c.fromLL);allPts.push(c.toLL)});
+  if(allPts.length>1) map.fitBounds(allPts,{padding:[140,100],maxZoom:9});
+  else map.setView(allPts[0],8);
+
+  updateInfoPanel(dayIdx);
+  updateTimeline(dayIdx);
+}
+
+function updateInfoPanel(dayIdx){
+  const day=days[dayIdx];
+  document.getElementById('dayBadge').textContent=`第 ${day.day} 天`;
+  document.getElementById('dateLabel').textContent=day.dateCN;
+  document.getElementById('cityTitle').textContent=day.city;
+  document.getElementById('cityTitle').style.color=cityColors[day.city.split('→')[0].split(' ')[0]]||'#fff';
+  document.getElementById('hotelInfo').textContent=day.hotel;
+  document.getElementById('transportInfo').textContent=day.transport;
+  document.getElementById('weatherInfo').textContent=day.weather;
+  document.getElementById('clothingInfo').textContent=day.clothing;
+  document.getElementById('activityText').textContent=day.activity;
+  const poiList=document.getElementById('poiList');
+  poiList.innerHTML='';
+  day.pois.forEach(poi=>{
+    const chip=document.createElement('div');
+    chip.className='poi-chip';
+    chip.textContent=`${poi.icon} ${poi.name}`;
+    chip.onclick=()=>map.flyTo([poi.lat,poi.lng],12,{duration:0.8});
+    poiList.appendChild(chip);
+  });
+}
+
+function updateTimeline(dayIdx){
+  const progress=(dayIdx/(days.length-1))*100;
+  document.getElementById('timelineProgress').style.width=progress+'%';
+  document.getElementById('currentDate').textContent=days[dayIdx].dateCN.split(' ')[0];
+  document.querySelectorAll('.day-node').forEach((node,i)=>{
+    node.classList.toggle('active',i===dayIdx);
+    node.classList.toggle('visited',i<dayIdx);
+  });
+}
+
+// ========== TIMELINE ==========
+function initTimeline(){
+  const container=document.getElementById('timelineDays');
+  days.forEach((day,idx)=>{
+    const node=document.createElement('div');
+    node.className='day-node'+(idx===0?' active':'');
+    node.innerHTML=`<div style="font-size:10px">D${day.day}</div><div>${day.dateCN.split(' ')[0]}</div>`;
+    node.onclick=()=>{stopPlay();renderDay(idx)};
+    container.appendChild(node);
+  });
+  document.getElementById('timelineBar').addEventListener('click',function(e){
+    const rect=this.getBoundingClientRect();
+    const pct=(e.clientX-rect.left)/rect.width;
+    const idx=Math.round(pct*(days.length-1));
+    stopPlay();renderDay(Math.max(0,Math.min(days.length-1,idx)));
+  });
+  document.getElementById('playBtn').addEventListener('click',togglePlay);
+  document.querySelectorAll('.speed-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      playSpeed=parseInt(this.dataset.speed);
+      if(isPlaying){stopPlay();startPlay()}
+    });
+  });
+}
+
+function togglePlay(){if(isPlaying)stopPlay();else startPlay()}
+function startPlay(){
+  isPlaying=true;
+  const btn=document.getElementById('playBtn');
+  btn.textContent='⏸';btn.classList.add('playing');
+  if(currentDay>=days.length-1)renderDay(0);
+  playTimer=setInterval(()=>{
+    if(currentDay<days.length-1)renderDay(currentDay+1);
+    else stopPlay();
+  },playSpeed);
+}
+function stopPlay(){
+  isPlaying=false;
+  const btn=document.getElementById('playBtn');
+  btn.textContent='▶';btn.classList.remove('playing');
+  if(playTimer){clearInterval(playTimer);playTimer=null}
+}
+
+// ========== KEYBOARD ==========
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'&&currentDay<days.length-1){stopPlay();renderDay(currentDay+1)}
+  if(e.key==='ArrowLeft'&&currentDay>0){stopPlay();renderDay(currentDay-1)}
+  if(e.key===' '){e.preventDefault();togglePlay()}
+});
+
+// ========== INIT ==========
+initTimeline();
+renderDay(0);
+</script>
+</body>
+</html>
